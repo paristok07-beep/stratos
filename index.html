@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ταμείο POS - Mobile</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Touch active effect */
+        .touch-active:active {
+            transform: scale(0.95);
+            opacity: 0.9;
+        }
+        /* Custom scrollbar for horizontal categories */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Smooth transitions for bottom drawer */
+        .drawer-transition {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        /* Prevent iOS zoom on inputs */
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 flex flex-col h-screen overflow-hidden justify-between">
+
+    <!-- TOP HEADER -->
+    <header class="bg-slate-900 text-white px-3 py-2.5 shadow-md flex justify-between items-center shrink-0 z-20">
+        <div class="flex items-center space-x-2">
+            <div class="bg-emerald-500 text-slate-950 p-1.5 rounded-lg font-bold flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm sm:text-base font-extrabold leading-none">Ταμείο POS</h1>
+                <p class="text-[10px] text-emerald-400 font-medium">Έκδοση για Κινητά</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <!-- Notepad Button -->
+            <button onclick="openNotesModal()" class="relative p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 touch-active flex items-center gap-1 text-xs">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <span class="hidden sm:inline">Σημειώσεις</span>
+                <span id="notesCountBadge" class="hidden absolute -top-1.5 -right-1.5 bg-amber-500 text-slate-950 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow">0</span>
+            </button>
+
+            <!-- Edit Products Modal Button -->
+            <button onclick="openCatalogModal()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 touch-active flex items-center gap-1 text-xs">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+                <span class="hidden sm:inline">Κατάλογος</span>
+            </button>
+
+            <!-- Reset Cart / New Customer -->
+            <button onclick="resetCart()" class="p-2 bg-rose-900/40 border border-rose-700/60 text-rose-300 rounded-lg touch-active flex items-center gap-1 text-xs">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                <span class="font-semibold">Νέος</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN PRODUCT SELECTION (MOBILE VIEW) -->
+    <main class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-100">
+        
+        <!-- Search & Categories Sticky Header -->
+        <div class="bg-white px-3 py-2 border-b border-slate-200 shadow-sm space-y-2 shrink-0">
+            <!-- Search Bar -->
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </span>
+                <input type="text" id="searchInput" oninput="filterProducts()" placeholder="Αναζήτηση προϊόντος..." class="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 font-bold text-lg">&times;</button>
+            </div>
+
+            <!-- Categories Horizontal Pill Scroll -->
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="categoryFilters">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+
+        <!-- Products Grid Container -->
+        <div class="flex-1 overflow-y-auto p-2.5 sm:p-4">
+            <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                <!-- Injected via JS -->
+            </div>
+            <div id="noProductsMessage" class="hidden text-center py-16 text-slate-400">
+                <p class="text-base font-medium">Δεν βρέθηκαν προϊόντα</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- STICKY BOTTOM CHECKOUT BAR (Always visible on mobile) -->
+    <div class="bg-slate-900 text-white p-3 border-t border-slate-800 shadow-2xl shrink-0 flex items-center justify-between gap-3 z-30">
+        <div class="flex flex-col cursor-pointer" onclick="toggleCartDrawer(true)">
+            <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                <span>Σύνολο</span>
+                <span id="cartCountBadge" class="bg-emerald-500 text-slate-950 px-1.5 py-0.2 rounded-full font-extrabold text-[11px]">0</span>
+            </div>
+            <span id="stickyTotalDisplay" class="text-2xl font-black text-emerald-400 leading-tight">0.00 €</span>
+        </div>
+
+        <button onclick="toggleCartDrawer(true)" class="flex-1 bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-black py-3 px-4 rounded-xl shadow-lg text-sm sm:text-base flex items-center justify-center gap-2 touch-active">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+            </svg>
+            <span>ΠΛΗΡΩΜΗ / ΡΕΣΤΑ</span>
+        </button>
+    </div>
+
+    <!-- MOBILE SLIDE-UP CART & PAYMENT DRAWER -->
+    <div id="cartDrawerBackdrop" onclick="toggleCartDrawer(false)" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+    
+    <div id="cartDrawer" class="fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl shadow-2xl z-50 max-h-[92vh] flex flex-col translate-y-full drawer-transition">
+        
+        <!-- Drawer Drag Handle & Header -->
+        <div class="p-3 bg-slate-900 text-white rounded-t-2xl flex justify-between items-center shrink-0 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-1 bg-slate-600 rounded-full absolute top-1.5 left-1/2 -translate-x-1/2"></div>
+                <h2 class="font-extrabold text-base flex items-center gap-2 pt-1">
+                    <span>Καλάθι &amp; Ρέστα</span>
+                </h2>
+            </div>
+            <button onclick="toggleCartDrawer(false)" class="text-slate-400 hover:text-white p-1 text-2xl font-bold leading-none">&times;</button>
+        </div>
+
+        <!-- Cart Items Scrollable Section -->
+        <div class="flex-1 overflow-y-auto p-3 divide-y divide-slate-100 max-h-[35vh]" id="cartItemsList">
+            <!-- Injected via JS -->
+        </div>
+
+        <!-- Payment & Change Calculation Panel -->
+        <div class="bg-slate-900 text-white p-4 space-y-3 shrink-0">
+            
+            <!-- Total Sum Display -->
+            <div class="flex justify-between items-baseline border-b border-slate-700/80 pb-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase">Συνολικο Ποσο</span>
+                <span id="drawerTotalDisplay" class="text-3xl font-black text-emerald-400">0.00 €</span>
+            </div>
+
+            <!-- Money Given Section -->
+            <div class="space-y-1.5">
+                <div class="flex justify-between items-center text-xs">
+                    <label class="font-semibold text-slate-300">Ποσό από πελάτη:</label>
+                    <button onclick="clearAmountGiven()" class="text-rose-400 underline font-medium">Καθαρισμός</button>
+                </div>
+
+                <div class="relative">
+                    <input type="number" step="0.01" inputmode="decimal" id="amountGivenInput" oninput="onAmountGivenInputChanged()" placeholder="0.00" class="w-full text-right text-2xl font-black bg-slate-800 border-2 border-slate-700 focus:border-emerald-500 rounded-xl py-2 px-3 text-white focus:outline-none">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-extrabold text-xl">€</span>
+                </div>
+
+                <!-- Banknote Touch Shortcuts -->
+                <div class="grid grid-cols-4 gap-1.5 pt-1">
+                    <button onclick="setAmountExact()" class="py-2.5 bg-emerald-600/30 border border-emerald-500/60 hover:bg-emerald-600 text-emerald-300 hover:text-white rounded-lg font-bold text-xs touch-active">Ακριβώς</button>
+                    <button onclick="addCash(1)" class="py-2.5 bg-slate-800 border border-slate-700 rounded-lg font-bold text-sm touch-active">1€</button>
+                    <button onclick="addCash(2)" class="py-2.5 bg-slate-800 border border-slate-700 rounded-lg font-bold text-sm touch-active">2€</button>
+                    <button onclick="addCash(5)" class="py-2.5 bg-slate-800 border border-slate-700 rounded-lg font-bold text-sm touch-active">5€</button>
+                    <button onclick="addCash(10)" class="py-2.5 bg-slate-800 border border-slate-700 rounded-lg font-bold text-sm touch-active">10€</button>
+                    <button onclick="addCash(20)" class="py-2.5 bg-slate-800 border border-slate-700 rounded-lg font-bold text-sm touch-active">20€</button>
+                    <button onclick="addCash(50)" class="py-2.5 bg-slate-800 border border-slate-700 rounded-lg font-bold text-sm touch-active">50€</button>
+                    <button onclick="addCash(100)" class="py-2.5 bg-slate-800 border border-slate-700 rounded-lg font-bold text-sm touch-active">100€</button>
+                </div>
+            </div>
+
+            <!-- Big Change Display Banner -->
+            <div id="changeBanner" class="p-3 rounded-xl bg-slate-800 border border-slate-700 flex flex-col justify-center items-center text-center">
+                <span class="text-[11px] uppercase font-bold text-slate-400">Ρεστα για επιστροφη</span>
+                <span id="changeDisplay" class="text-3xl font-black text-slate-300">0.00 €</span>
+                
+                <!-- Breakdown -->
+                <div id="breakdownContainer" class="mt-1.5 text-xs text-emerald-300 font-mono hidden flex-wrap gap-1 justify-center"></div>
+            </div>
+
+            <!-- Complete Transaction Button -->
+            <button onclick="completeTransaction()" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl shadow-lg flex justify-center items-center gap-2 text-base touch-active">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                </svg>
+                <span>ΟΛΟΚΛΗΡΩΣΗ &amp; ΝΕΟΣ ΠΕΛΑΤΗΣ</span>
+            </button>
+
+        </div>
+    </div>
+
+    <!-- NOTEPAD MODAL -->
+    <div id="notesModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center hidden p-3">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            
+            <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span>Σημειωματάριο Ταμείου</span>
+                </h3>
+                <button onclick="closeNotesModal()" class="text-slate-400 hover:text-white text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <div class="p-4 flex-1 overflow-y-auto space-y-4">
+                <!-- Add Note Form -->
+                <form onsubmit="handleAddNote(event)" class="bg-amber-50/70 p-3 rounded-xl border border-amber-200 space-y-2">
+                    <textarea id="newNoteInput" rows="2" placeholder="Γράψτε μια σημείωση (π.χ. βερεσέ, ελλείψεις, παραγγελίες)..." required class="w-full px-3 py-2 border border-amber-300 rounded-lg text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"></textarea>
+                    <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm rounded-lg touch-active shadow-sm">
+                        + Αποθήκευση Σημείωσης
+                    </button>
+                </form>
+
+                <!-- Notes List -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-slate-700 text-xs uppercase tracking-wider">Αποθηκευμένες Σημειώσεις</h4>
+                        <button id="clearAllNotesBtn" onclick="clearAllNotes()" class="hidden text-xs text-rose-600 underline font-medium">Διαγραφή Όλων</button>
+                    </div>
+                    
+                    <div id="notesListContainer" class="space-y-2">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-100 border-t flex justify-end">
+                <button onclick="closeNotesModal()" class="w-full py-2.5 bg-slate-800 text-white text-sm font-bold rounded-xl touch-active">
+                    Κλείσιμο
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATALOG MANAGEMENT MODAL (MOBILE FRIENDLY) -->
+    <div id="catalogModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center hidden p-3">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            
+            <div class="px-4 py-3 bg-slate-900 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                    </svg>
+                    <span>Διαχείριση Προϊόντων</span>
+                </h3>
+                <button onclick="closeCatalogModal()" class="text-slate-400 hover:text-white text-2xl font-bold">&times;</button>
+            </div>
+
+            <div class="p-4 flex-1 overflow-y-auto space-y-4">
+                
+                <!-- Add New Form -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <h4 class="font-bold text-slate-800 text-xs mb-2">Προσθήκη Νέου Προϊόντος</h4>
+                    <form id="addProductForm" onsubmit="handleAddProduct(event)" class="space-y-2">
+                        <input type="text" id="newProdName" placeholder="Όνομα προϊόντος" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" step="0.01" min="0.01" inputmode="decimal" id="newProdPrice" placeholder="Τιμή (€)" required class="px-3 py-2 border rounded-lg text-sm bg-white">
+                            <select id="newProdCategory" class="px-3 py-2 border rounded-lg text-sm bg-white">
+                                <option value="Ποτά">Ποτά</option>
+                                <option value="Γλυκά">Γλυκά</option>
+                                <option value="Σνακ / Φαγητό">Σνακ / Φαγητό</option>
+                                <option value="Διάφορα" selected>Διάφορα</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-lg touch-active">
+                            + Προσθήκη
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Product list table -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <h4 class="font-bold text-slate-800 text-xs">Λίστα Προϊόντων &amp; Τιμών</h4>
+                        <button onclick="resetDefaultCatalog()" class="text-xs text-rose-600 underline font-medium">
+                            Επαναφορά Αρχικών
+                        </button>
+                    </div>
+                    <div class="border rounded-xl overflow-hidden border-slate-200">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-semibold border-b">
+                                <tr>
+                                    <th class="p-2">Όνομα</th>
+                                    <th class="p-2 w-28">Τιμή (€)</th>
+                                    <th class="p-2 text-right">Ενέργεια</th>
+                                </tr>
+                            </thead>
+                            <tbody id="catalogTableBody" class="divide-y divide-slate-100">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-100 border-t flex justify-end">
+                <button onclick="closeCatalogModal()" class="w-full py-2.5 bg-slate-800 text-white text-sm font-bold rounded-xl">
+                    Κλείσιμο
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // Default product dataset
+        const DEFAULT_PRODUCTS = [
+            { id: 1, name: "Νερό", price: 0.20, category: "Ποτά" },
+            { id: 2, name: "Αναψυκτικά", price: 0.90, category: "Ποτά" },
+            { id: 3, name: "Τσάι", price: 0.90, category: "Ποτά" },
+            { id: 4, name: "Hell", price: 0.80, category: "Ποτά" },
+            { id: 5, name: "Monster", price: 1.80, category: "Ποτά" },
+            { id: 6, name: "Χυμός", price: 0.60, category: "Ποτά" },
+            { id: 7, name: "Σοκοφρέτα ΙΟΝ", price: 0.70, category: "Γλυκά" },
+            { id: 8, name: "Σοκοφρέτα σερενάτα", price: 0.60, category: "Γλυκά" },
+            { id: 9, name: "Derby", price: 0.90, category: "Γλυκά" },
+            { id: 10, name: "Τουλούμπα", price: 1.00, category: "Γλυκά" },
+            { id: 11, name: "Cinnamon roll", price: 1.00, category: "Γλυκά" },
+            { id: 12, name: "Τσόκο κέικ", price: 1.00, category: "Γλυκά" },
+            { id: 13, name: "Ροξάκι", price: 1.00, category: "Γλυκά" },
+            { id: 14, name: "Κρουασάν βερίκοκο", price: 1.00, category: "Γλυκά" },
+            { id: 15, name: "Κρουασάν σοκολάτα", price: 0.90, category: "Γλυκά" },
+            { id: 16, name: "Μηλόπιτα", price: 1.00, category: "Γλυκά" },
+            { id: 17, name: "Σάντουιτς με λουκάνικο", price: 1.50, category: "Σνακ / Φαγητό" },
+            { id: 18, name: "Σάντουιτς με σαλάμι-κασέρι", price: 1.30, category: "Σνακ / Φαγητό" },
+            { id: 19, name: "Μπάρα", price: 1.00, category: "Γλυκά" },
+            { id: 20, name: "Ξυραφάκια (τεμάχιο)", price: 0.50, category: "Διάφορα" },
+            { id: 21, name: "Κωλόχαρτο", price: 0.60, category: "Διάφορα" }
+        ];
+
+        // Global State
+        let products = [];
+        let cart = [];
+        let notes = [];
+        let selectedCategory = "Όλα";
+        let amountGiven = 0;
+
+        window.onload = function() {
+            loadProducts();
+            loadNotes();
+            renderCategoryFilters();
+            renderProducts();
+            renderCart();
+            renderNotes();
+        };
+
+        function loadProducts() {
+            const saved = localStorage.getItem('pos_greek_products');
+            if (saved) {
+                try {
+                    products = JSON.parse(saved);
+                } catch(e) {
+                    products = [...DEFAULT_PRODUCTS];
+                }
+            } else {
+                products = [...DEFAULT_PRODUCTS];
+            }
+        }
+
+        function saveProducts() {
+            localStorage.setItem('pos_greek_products', JSON.stringify(products));
+        }
+
+        // --- NOTEPAD LOGIC ---
+        function loadNotes() {
+            const saved = localStorage.getItem('pos_greek_notes');
+            if (saved) {
+                try {
+                    notes = JSON.parse(saved);
+                } catch(e) {
+                    notes = [];
+                }
+            }
+        }
+
+        function saveNotes() {
+            localStorage.setItem('pos_greek_notes', JSON.stringify(notes));
+        }
+
+        function openNotesModal() {
+            renderNotes();
+            document.getElementById('notesModal').classList.remove('hidden');
+        }
+
+        function closeNotesModal() {
+            document.getElementById('notesModal').classList.add('hidden');
+        }
+
+        function handleAddNote(event) {
+            event.preventDefault();
+            const input = document.getElementById('newNoteInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const now = new Date();
+            const timestamp = now.toLocaleDateString('el-GR', { day: '2-digit', month: '2-digit' }) + ' ' + 
+                              now.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
+
+            notes.unshift({
+                id: Date.now(),
+                text: text,
+                date: timestamp
+            });
+
+            saveNotes();
+            input.value = '';
+            renderNotes();
+        }
+
+        function deleteNote(id) {
+            notes = notes.filter(n => n.id !== id);
+            saveNotes();
+            renderNotes();
+        }
+
+        function clearAllNotes() {
+            if (confirm('Θέλετε σίγουρα να διαγράψετε όλες τις σημειώσεις;')) {
+                notes = [];
+                saveNotes();
+                renderNotes();
+            }
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('notesListContainer');
+            const badge = document.getElementById('notesCountBadge');
+            const clearAllBtn = document.getElementById('clearAllNotesBtn');
+
+            if (notes.length > 0) {
+                badge.textContent = notes.length;
+                badge.classList.remove('hidden');
+                clearAllBtn.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+                clearAllBtn.classList.add('hidden');
+            }
+
+            if (notes.length === 0) {
+                container.innerHTML = `
+                    <div class="py-8 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        <p class="text-xs font-medium">Δεν υπάρχουν αποθηκευμένες σημειώσεις</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = notes.map(note => `
+                <div class="p-3 bg-amber-50/40 border border-amber-200/80 rounded-xl flex justify-between items-start gap-2 shadow-2xs">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-slate-800 font-medium whitespace-pre-wrap break-words select-text">${escapeHTML(note.text)}</p>
+                        <span class="text-[10px] text-slate-400 font-semibold mt-1 block">${note.date}</span>
+                    </div>
+                    <button onclick="deleteNote(${note.id})" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg touch-active shrink-0" title="Διαγραφή">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        // --- CATEGORY & PRODUCT RENDERING ---
+        function renderCategoryFilters() {
+            const categories = ["Όλα", ...new Set(products.map(p => p.category || "Διάφορα"))];
+            const container = document.getElementById('categoryFilters');
+            
+            container.innerHTML = categories.map(cat => `
+                <button onclick="selectCategory('${cat}')" 
+                    class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap touch-active transition ${selectedCategory === cat ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}">
+                    ${cat}
+                </button>
+            `).join('');
+        }
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            renderCategoryFilters();
+            renderProducts();
+        }
+
+        function filterProducts() {
+            const query = document.getElementById('searchInput').value.trim();
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (query.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderProducts();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const grid = document.getElementById('productsGrid');
+            const noMsg = document.getElementById('noProductsMessage');
+
+            const filtered = products.filter(p => {
+                const matchesCat = selectedCategory === "Όλα" || p.category === selectedCategory;
+                const matchesSearch = p.name.toLowerCase().includes(query);
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                noMsg.classList.remove('hidden');
+                return;
+            }
+
+            noMsg.classList.add('hidden');
+            grid.innerHTML = filtered.map(p => {
+                const cartItem = cart.find(i => i.id === p.id);
+                const qtyInCart = cartItem ? cartItem.qty : 0;
+
+                return `
+                    <div onclick="addToCart(${p.id})" 
+                        class="relative bg-white p-3 rounded-xl border ${qtyInCart > 0 ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/30' : 'border-slate-200'} shadow-sm flex flex-col justify-between min-h-[90px] touch-active">
+                        
+                        ${qtyInCart > 0 ? `
+                            <span class="absolute -top-2 -right-2 bg-emerald-500 text-slate-950 text-xs font-black w-6 h-6 rounded-full flex items-center justify-center shadow-md">
+                                ${qtyInCart}
+                            </span>
+                        ` : ''}
+
+                        <div>
+                            <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">${p.category || 'Διάφορα'}</span>
+                            <h3 class="font-bold text-slate-900 text-sm leading-snug mt-0.5 line-clamp-2">${p.name}</h3>
+                        </div>
+
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-base font-black text-slate-900">${p.price.toFixed(2)} €</span>
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white font-bold flex items-center justify-center text-sm shadow">+</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- CART LOGIC ---
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+
+            renderCart();
+            renderProducts();
+        }
+
+        function updateQty(productId, change) {
+            const item = cart.find(i => i.id === productId);
+            if (!item) return;
+
+            item.qty += change;
+            if (item.qty <= 0) {
+                cart = cart.filter(i => i.id !== productId);
+            }
+            renderCart();
+            renderProducts();
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(i => i.id !== productId);
+            renderCart();
+            renderProducts();
+        }
+
+        function resetCart() {
+            cart = [];
+            amountGiven = 0;
+            document.getElementById('amountGivenInput').value = '';
+            renderCart();
+            renderProducts();
+            toggleCartDrawer(false);
+        }
+
+        function completeTransaction() {
+            resetCart();
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cartItemsList');
+            const totalItemsCount = cart.reduce((sum, item) => sum + item.qty, 0);
+            
+            document.getElementById('cartCountBadge').textContent = totalItemsCount;
+
+            if (cart.length === 0) {
+                list.innerHTML = `
+                    <div class="py-8 text-center text-slate-400">
+                        <p class="text-sm font-medium">Το καλάθι είναι άδειο</p>
+                        <p class="text-xs text-slate-400 mt-1">Πατήστε προϊόντα από την οθόνη για προσθήκη</p>
+                    </div>
+                `;
+            } else {
+                list.innerHTML = cart.map(item => `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div class="flex-1 min-w-0">
+                            <div class="font-bold text-slate-900 text-sm truncate">${item.name}</div>
+                            <div class="text-xs text-slate-500">${item.price.toFixed(2)} € / τεμ.</div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button onclick="updateQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black flex items-center justify-center text-base shadow-sm touch-active">-</button>
+                            <span class="w-6 text-center font-extrabold text-sm text-slate-900">${item.qty}</span>
+                            <button onclick="updateQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black flex items-center justify-center text-base shadow-sm touch-active">+</button>
+                        </div>
+
+                        <div class="w-16 text-right font-black text-slate-900 text-sm">
+                            ${(item.price * item.qty).toFixed(2)} €
+                        </div>
+
+                        <button onclick="removeFromCart(${item.id})" class="text-slate-400 hover:text-rose-500 p-1 text-xl font-bold">&times;</button>
+                    </div>
+                `).join('');
+            }
+
+            calculateTotals();
+        }
+
+        // --- CALCULATE TOTALS & CHANGE ---
+        function getCartTotal() {
+            return cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+        }
+
+        function calculateTotals() {
+            const total = getCartTotal();
+            const formattedTotal = `${total.toFixed(2)} €`;
+
+            document.getElementById('stickyTotalDisplay').textContent = formattedTotal;
+            document.getElementById('drawerTotalDisplay').textContent = formattedTotal;
+
+            const changeBanner = document.getElementById('changeBanner');
+            const changeDisplay = document.getElementById('changeDisplay');
+            const breakdownContainer = document.getElementById('breakdownContainer');
+
+            if (total === 0) {
+                changeBanner.className = "p-3 rounded-xl bg-slate-800 border border-slate-700 flex flex-col justify-center items-center text-center";
+                changeDisplay.textContent = "0.00 €";
+                changeDisplay.className = "text-3xl font-black text-slate-400";
+                breakdownContainer.classList.add('hidden');
+                return;
+            }
+
+            const change = amountGiven - total;
+
+            if (amountGiven <= 0) {
+                changeBanner.className = "p-3 rounded-xl bg-slate-800 border border-slate-700 flex flex-col justify-center items-center text-center";
+                changeDisplay.textContent = "0.00 €";
+                changeDisplay.className = "text-3xl font-black text-slate-400";
+                breakdownContainer.classList.add('hidden');
+            } else if (change < -0.001) {
+                changeBanner.className = "p-3 rounded-xl bg-rose-950/80 border border-rose-700 flex flex-col justify-center items-center text-center";
+                changeDisplay.textContent = `Λείπουν: ${Math.abs(change).toFixed(2)} €`;
+                changeDisplay.className = "text-xl font-black text-rose-400";
+                breakdownContainer.classList.add('hidden');
+            } else {
+                changeBanner.className = "p-3 rounded-xl bg-emerald-950/90 border border-emerald-500 flex flex-col justify-center items-center text-center shadow-lg";
+                changeDisplay.textContent = `${change.toFixed(2)} €`;
+                changeDisplay.className = "text-3xl font-black text-emerald-400";
+                renderCoinBreakdown(change);
+            }
+        }
+
+        // --- CASH INPUT & SHORTCUTS ---
+        function onAmountGivenInputChanged() {
+            const val = parseFloat(document.getElementById('amountGivenInput').value);
+            amountGiven = isNaN(val) ? 0 : val;
+            calculateTotals();
+        }
+
+        function addCash(amount) {
+            amountGiven += amount;
+            document.getElementById('amountGivenInput').value = amountGiven.toFixed(2);
+            calculateTotals();
+        }
+
+        function setAmountExact() {
+            const total = getCartTotal();
+            amountGiven = total;
+            document.getElementById('amountGivenInput').value = total > 0 ? total.toFixed(2) : '';
+            calculateTotals();
+        }
+
+        function clearAmountGiven() {
+            amountGiven = 0;
+            document.getElementById('amountGivenInput').value = '';
+            calculateTotals();
+        }
+
+        function renderCoinBreakdown(changeAmount) {
+            const container = document.getElementById('breakdownContainer');
+            let cents = Math.round(changeAmount * 100);
+            
+            if (cents <= 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            const denominations = [
+                { name: '50€', val: 5000 },
+                { name: '20€', val: 2000 },
+                { name: '10€', val: 1000 },
+                { name: '5€', val: 500 },
+                { name: '2€', val: 200 },
+                { name: '1€', val: 100 },
+                { name: '0.50€', val: 50 },
+                { name: '0.20€', val: 20 },
+                { name: '0.10€', val: 10 },
+                { name: '0.05€', val: 5 },
+                { name: '0.02€', val: 2 },
+                { name: '0.01€', val: 1 }
+            ];
+
+            const result = [];
+            for (let d of denominations) {
+                if (cents >= d.val) {
+                    const count = Math.floor(cents / d.val);
+                    cents %= d.val;
+                    result.push(`${count}x ${d.name}`);
+                }
+            }
+
+            container.innerHTML = result.map(item => `<span class="bg-emerald-900/80 px-2 py-0.5 rounded border border-emerald-600/60 text-[11px] font-bold">${item}</span>`).join('');
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+        }
+
+        // --- TOGGLE BOTTOM DRAWER ---
+        function toggleCartDrawer(open) {
+            const drawer = document.getElementById('cartDrawer');
+            const backdrop = document.getElementById('cartDrawerBackdrop');
+
+            if (open) {
+                backdrop.classList.remove('hidden');
+                setTimeout(() => {
+                    drawer.classList.remove('translate-y-full');
+                }, 10);
+            } else {
+                drawer.classList.add('translate-y-full');
+                setTimeout(() => {
+                    backdrop.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        // --- CATALOG MANAGEMENT & PRICE UPDATES ---
+        function openCatalogModal() {
+            renderCatalogTable();
+            document.getElementById('catalogModal').classList.remove('hidden');
+        }
+
+        function closeCatalogModal() {
+            document.getElementById('catalogModal').classList.add('hidden');
+        }
+
+        function handleAddProduct(event) {
+            event.preventDefault();
+            const name = document.getElementById('newProdName').value.trim();
+            const price = parseFloat(document.getElementById('newProdPrice').value);
+            const category = document.getElementById('newProdCategory').value;
+
+            if (!name || isNaN(price) || price <= 0) return;
+
+            products.push({
+                id: Date.now(),
+                name: name,
+                price: price,
+                category: category
+            });
+
+            saveProducts();
+            renderCategoryFilters();
+            renderProducts();
+            renderCatalogTable();
+
+            document.getElementById('addProductForm').reset();
+        }
+
+        // Update product price directly when user edits the input field in the table
+        function updateProductPrice(id, newPriceValue) {
+            const newPrice = parseFloat(newPriceValue);
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+
+            if (!isNaN(newPrice) && newPrice >= 0) {
+                product.price = newPrice;
+                saveProducts();
+                renderProducts(); // Update main view
+                // Also update price in active cart if present
+                const cartItem = cart.find(c => c.id === id);
+                if (cartItem) {
+                    cartItem.price = newPrice;
+                    renderCart();
+                }
+            }
+        }
+
+        function deleteProduct(id) {
+            products = products.filter(p => p.id !== id);
+            cart = cart.filter(c => c.id !== id);
+            saveProducts();
+            renderCategoryFilters();
+            renderProducts();
+            renderCart();
+            renderCatalogTable();
+        }
+
+        function resetDefaultCatalog() {
+            if (confirm('Θέλετε να επαναφέρετε τον αρχικό κατάλογο προϊόντων;')) {
+                products = [...DEFAULT_PRODUCTS];
+                saveProducts();
+                selectedCategory = "Όλα";
+                renderCategoryFilters();
+                renderProducts();
+                renderCatalogTable();
+            }
+        }
+
+        function renderCatalogTable() {
+            const tbody = document.getElementById('catalogTableBody');
+            tbody.innerHTML = products.map(p => `
+                <tr>
+                    <td class="p-2 font-medium text-slate-800">${p.name} <span class="text-[10px] text-slate-400 block">${p.category}</span></td>
+                    <td class="p-2">
+                        <input type="number" step="0.01" min="0" inputmode="decimal" value="${p.price.toFixed(2)}" onchange="updateProductPrice(${p.id}, this.value)" class="w-24 px-2 py-1 bg-slate-50 border border-slate-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </td>
+                    <td class="p-2 text-right">
+                        <button onclick="deleteProduct(${p.id})" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-1 rounded bg-rose-50 touch-active">
+                            &times;
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
